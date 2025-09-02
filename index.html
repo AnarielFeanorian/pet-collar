@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能终端管理系统</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">⚡</div>
+                    <h1>智能终端</h1>
+                </div>
+                <p class="logo-subtitle">管理系统</p>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-item active" data-section="dashboard">
+                    <div class="nav-icon">📊</div>
+                    <span>仪表盘</span>
+                </div>
+                <div class="nav-item" data-section="terminals">
+                    <div class="nav-icon">💻</div>
+                    <span>终端管理</span>
+                </div>
+                <div class="nav-item" data-section="messages">
+                    <div class="nav-icon">💬</div>
+                    <span>消息中心</span>
+                </div>
+                <div class="nav-item" data-section="settings">
+                    <div class="nav-icon">⚙️</div>
+                    <span>系统设置</span>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="connection-status">
+                    <div class="status-indicator" id="statusIndicator"></div>
+                    <span id="statusText">未连接</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部导航栏 -->
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <h2 id="pageTitle">仪表盘</h2>
+                    <p id="pageDescription">系统概览和实时状态</p>
+                </div>
+                <div class="top-bar-right">
+                    <div class="connection-controls">
+                        <div class="server-input-group">
+                            <input type="text" id="serverUrl" placeholder="服务器地址" value="ws://127.0.0.1">
+                            <input type="number" id="port" placeholder="端口" value="3000">
+                        </div>
+                        <button id="connectBtn" class="btn btn-primary" onclick="toggleConnection()">
+                            <span class="btn-text">连接</span>
+                            <div class="btn-loading" style="display: none;">
+                                <div class="spinner"></div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 仪表盘页面 -->
+                <section id="dashboard" class="page-section active">
+                    <div class="dashboard-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">🔗</div>
+                            <div class="stat-content">
+                                <h3>连接状态</h3>
+                                <p class="stat-value" id="connectionStatus">未连接</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">👥</div>
+                            <div class="stat-content">
+                                <h3>在线终端</h3>
+                                <p class="stat-value" id="onlineTerminals">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">📨</div>
+                            <div class="stat-content">
+                                <h3>消息总数</h3>
+                                <p class="stat-value" id="messageCount">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚡</div>
+                            <div class="stat-content">
+                                <h3>系统状态</h3>
+                                <p class="stat-value" id="systemStatus">运行中</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-actions">
+                        <h3>快速操作</h3>
+                        <div class="action-buttons">
+                            <button class="action-btn" onclick="sendTestMessage()">
+                                <div class="action-icon">📤</div>
+                                <span>发送测试消息</span>
+                            </button>
+                            <button class="action-btn" onclick="clearMessages()">
+                                <div class="action-icon">🗑️</div>
+                                <span>清空消息</span>
+                            </button>
+                            <button class="action-btn" onclick="exportLogs()">
+                                <div class="action-icon">📥</div>
+                                <span>导出日志</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 终端管理页面 -->
+                <section id="terminals" class="page-section">
+                    <div class="terminals-header">
+                        <h3>终端管理</h3>
+                        <div class="terminals-controls">
+                            <button class="btn btn-secondary" onclick="refreshTerminals()">刷新</button>
+                            <button class="btn btn-primary" onclick="addTerminal()">添加终端</button>
+                        </div>
+                    </div>
+                    <div class="terminals-list" id="terminalsList">
+                        <div class="empty-state">
+                            <div class="empty-icon">💻</div>
+                            <p>暂无终端连接</p>
+                            <span>连接WebSocket服务器后，终端将自动显示在这里</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 消息中心页面 -->
+                <section id="messages" class="page-section">
+                    <div class="messages-header">
+                        <h3>消息中心</h3>
+                        <div class="messages-controls">
+                            <div class="message-filter">
+                                <select id="messageFilter">
+                                    <option value="all">全部消息</option>
+                                    <option value="sent">发送消息</option>
+                                    <option value="received">接收消息</option>
+                                    <option value="system">系统消息</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-secondary" onclick="clearMessages()">清空</button>
+                        </div>
+                    </div>
+                    
+                    <div class="message-input-container">
+                        <div class="message-input-group">
+                            <input type="text" id="messageInput" placeholder="输入要发送的消息..." maxlength="500">
+                            <div class="message-actions">
+                                <span class="char-count" id="charCount">0/500</span>
+                                <button class="btn btn-primary" onclick="sendMessage()">
+                                    <span>发送</span>
+                                    <div class="send-icon">📤</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="messages-container">
+                        <div id="messages" class="messages"></div>
+                    </div>
+                </section>
+
+                <!-- 系统设置页面 -->
+                <section id="settings" class="page-section">
+                    <div class="settings-header">
+                        <h3>系统设置</h3>
+                        <p>配置系统参数和个性化选项</p>
+                    </div>
+                    
+                    <div class="settings-form">
+                        <div class="setting-group">
+                            <label>WebSocket端口</label>
+                            <input type="number" id="wsPort" value="3000" min="1024" max="65535">
+                        </div>
+                        <div class="setting-group">
+                            <label>最大连接数</label>
+                            <input type="number" id="maxConnections" value="1000" min="1" max="10000">
+                        </div>
+                        <div class="setting-group">
+                            <label>心跳间隔 (秒)</label>
+                            <input type="number" id="heartbeatInterval" value="30" min="10" max="300">
+                        </div>
+                        <div class="setting-group">
+                            <label>自动重连</label>
+                            <label class="switch">
+                                <input type="checkbox" id="autoReconnect" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="setting-actions">
+                            <button class="btn btn-primary" onclick="saveSettings()">保存设置</button>
+                            <button class="btn btn-secondary" onclick="resetSettings()">重置默认</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- 通知组件 -->
+    <div id="notifications" class="notifications"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
